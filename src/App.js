@@ -1,6 +1,29 @@
+// ============================================================
+// SEMUA IMPORT HARUS DI PALING ATAS — JANGAN DIPINDAH
+// ============================================================
 import { useState, useEffect, useRef, useCallback } from "react";
+import { initializeApp } from "firebase/app";
+import { getDatabase, ref, push, onValue, remove } from "firebase/database";
 
-/* ===================== STYLES ===================== */
+// ============================================================
+// GANTI NILAI INI DENGAN FIREBASE CONFIG MILIK KAMU
+// Cara dapat config: Firebase Console → Project Settings → Web App
+// ============================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyB5FpuZqsrbTejdtmr5ZguFegUDPyQxzIQ",
+  authDomain: "valentopia-a8a59.firebaseapp.com",
+  projectId: "valentopia-a8a59",
+  storageBucket: "valentopia-a8a59.firebasestorage.app",
+  messagingSenderId: "834938203674",
+  appId: "1:834938203674:web:2b55ce62dbd024bf926ba3"
+};
+
+const firebaseApp = initializeApp(firebaseConfig);
+const db = getDatabase(firebaseApp);
+
+// ============================================================
+// CSS STYLES
+// ============================================================
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;600;700&family=Poppins:wght@300;400;500&display=swap');
 
@@ -31,7 +54,6 @@ const css = `
     pointer-events: none; z-index: 0;
   }
 
-  /* HERO */
   .hero {
     position: relative; min-height: 100vh;
     display: flex; flex-direction: column;
@@ -41,8 +63,9 @@ const css = `
   }
   .hero::before {
     content: ''; position: absolute; inset: 0;
-    background: radial-gradient(ellipse at 30% 40%, rgba(248,180,200,0.3) 0%, transparent 60%),
-                radial-gradient(ellipse at 70% 70%, rgba(201,232,245,0.3) 0%, transparent 60%);
+    background:
+      radial-gradient(ellipse at 30% 40%, rgba(248,180,200,0.3) 0%, transparent 60%),
+      radial-gradient(ellipse at 70% 70%, rgba(201,232,245,0.3) 0%, transparent 60%);
     pointer-events: none;
   }
   .hero-subtitle {
@@ -74,7 +97,6 @@ const css = `
   }
   @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 
-  /* REASONS */
   .reasons {
     position: relative; z-index: 1;
     padding: 60px 24px 80px; text-align: center;
@@ -87,7 +109,9 @@ const css = `
   }
   .reasons-grid {
     max-width: 800px; margin: 0 auto;
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
   }
   .reason-card {
     background: var(--white); border-radius: 18px; padding: 28px 20px;
@@ -99,7 +123,6 @@ const css = `
   .reason-card .icon { font-size: 2rem; margin-bottom: 12px; }
   .reason-card p { font-size: 0.9rem; line-height: 1.6; color: var(--text); }
 
-  /* PROPOSAL */
   .proposal {
     position: relative; z-index: 1; min-height: 100vh;
     display: flex; flex-direction: column;
@@ -109,7 +132,8 @@ const css = `
   }
   .proposal-question {
     font-family: 'Dancing Script', cursive;
-    font-size: clamp(2.2rem, 6vw, 4rem); color: var(--text); margin-bottom: 16px;
+    font-size: clamp(2.2rem, 6vw, 4rem);
+    color: var(--text); margin-bottom: 16px;
     opacity: 0; transform: scale(0.8);
     transition: opacity 0.8s ease, transform 0.8s ease;
   }
@@ -121,13 +145,14 @@ const css = `
   .proposal-sub.visible { opacity: 1; }
   .buttons-wrapper {
     position: relative; display: flex; gap: 20px;
-    align-items: center; justify-content: center; flex-wrap: wrap;
-    min-height: 60px;
+    align-items: center; justify-content: center;
+    flex-wrap: wrap; min-height: 60px;
   }
   .btn {
     font-family: 'Poppins', sans-serif; font-size: 1rem; font-weight: 500;
     padding: 14px 40px; border: none; border-radius: 50px;
-    cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; letter-spacing: 0.05em;
+    cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+    letter-spacing: 0.05em;
   }
   .btn-yes {
     background: linear-gradient(135deg, var(--pink-deep), #e91e8c);
@@ -139,19 +164,20 @@ const css = `
     border: 2px solid var(--pink);
   }
 
-  /* SUCCESS */
   .success-overlay {
     display: none; position: fixed; inset: 0; z-index: 1000;
     background: linear-gradient(135deg, #fce4ec, #e8f4fd, #f3e8ff);
     flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; padding: 40px 24px; animation: fadeIn 0.5s ease;
+    text-align: center; padding: 40px 24px;
+    animation: fadeIn 0.5s ease;
   }
   .success-overlay.show { display: flex; }
   .success-emoji { font-size: 5rem; margin-bottom: 16px; animation: heartBeat 1s infinite; }
   @keyframes heartBeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
   .success-title {
     font-family: 'Dancing Script', cursive;
-    font-size: clamp(2.5rem, 7vw, 4.5rem); color: var(--text); margin-bottom: 16px;
+    font-size: clamp(2.5rem, 7vw, 4.5rem);
+    color: var(--text); margin-bottom: 16px;
   }
   .success-msg {
     font-size: clamp(0.95rem, 2.5vw, 1.1rem); max-width: 500px;
@@ -167,17 +193,15 @@ const css = `
   }
   .btn-wa:hover { transform: scale(1.05); box-shadow: 0 10px 28px rgba(37,211,102,0.4); }
 
-  /* CONFETTI */
   .confetti-piece {
     position: fixed; pointer-events: none; z-index: 999;
     animation: confettiFall linear forwards;
   }
   @keyframes confettiFall {
-    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
     100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
   }
 
-  /* MUSIC BUTTON */
   .music-btn {
     position: fixed; bottom: 24px; right: 24px; z-index: 500;
     width: 50px; height: 50px; border-radius: 50%;
@@ -191,7 +215,6 @@ const css = `
   .music-btn.playing { animation: spin 4s linear infinite; }
   @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
-  /* ===================== NOTES WIDGET ===================== */
   .notes-toggle {
     position: fixed; bottom: 24px; left: 24px; z-index: 500;
     width: 50px; height: 50px; border-radius: 50%;
@@ -199,24 +222,21 @@ const css = `
     border: none; color: white; font-size: 1.3rem; cursor: pointer;
     box-shadow: 0 4px 16px rgba(248,180,200,0.6);
     display: flex; align-items: center; justify-content: center;
-    transition: transform 0.2s, box-shadow 0.2s;
+    transition: transform 0.2s;
   }
-  .notes-toggle:hover { transform: scale(1.1); box-shadow: 0 6px 22px rgba(248,180,200,0.7); }
+  .notes-toggle:hover { transform: scale(1.1); }
 
   .notes-panel {
     position: fixed; bottom: 84px; left: 24px; z-index: 500;
     width: 300px;
     background: linear-gradient(145deg, #fff9fc, #fff0f8);
-    border: 1.5px solid var(--pink);
-    border-radius: 20px;
+    border: 1.5px solid var(--pink); border-radius: 20px;
     box-shadow: 0 12px 40px rgba(244,143,177,0.25);
-    padding: 0;
-    overflow: hidden;
-    transform-origin: bottom left;
+    overflow: hidden; transform-origin: bottom left;
     transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), opacity 0.25s ease;
   }
-  .notes-panel.hidden { transform: scale(0.85); opacity: 0; pointer-events: none; }
-  .notes-panel.visible { transform: scale(1); opacity: 1; pointer-events: all; }
+  .notes-panel.hidden  { transform: scale(0.85); opacity: 0; pointer-events: none; }
+  .notes-panel.visible { transform: scale(1);    opacity: 1; pointer-events: all;  }
 
   .notes-header {
     background: linear-gradient(135deg, #f8b4c8, #e8d5f5);
@@ -225,18 +245,25 @@ const css = `
   }
   .notes-header-title {
     font-family: 'Dancing Script', cursive;
-    font-size: 1.2rem; color: var(--text); display: flex; align-items: center; gap: 8px;
+    font-size: 1.2rem; color: var(--text);
+    display: flex; align-items: center; gap: 8px;
   }
   .notes-count {
     background: white; color: var(--pink-deep);
     font-family: 'Poppins', sans-serif; font-size: 0.7rem; font-weight: 500;
     padding: 2px 8px; border-radius: 99px;
   }
-
+  .live-dot {
+    font-size: 0.65rem; color: #6abf69;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .live-dot-circle {
+    width: 6px; height: 6px; border-radius: 50%; background: #4caf50;
+    display: inline-block; animation: pulse 2s infinite;
+  }
   .notes-list {
     max-height: 240px; overflow-y: auto;
-    padding: 12px;
-    display: flex; flex-direction: column; gap: 8px;
+    padding: 12px; display: flex; flex-direction: column; gap: 8px;
   }
   .notes-list::-webkit-scrollbar { width: 4px; }
   .notes-list::-webkit-scrollbar-thumb { background: var(--pink); border-radius: 4px; }
@@ -250,12 +277,16 @@ const css = `
   }
   @keyframes noteSlideIn {
     from { opacity: 0; transform: translateX(-12px); }
-    to { opacity: 1; transform: translateX(0); }
+    to   { opacity: 1; transform: translateX(0); }
   }
   .note-item-top {
-    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+    display: flex; align-items: flex-start;
+    justify-content: space-between; gap: 8px;
   }
-  .note-text { font-size: 0.82rem; line-height: 1.55; color: var(--text); flex: 1; word-break: break-word; }
+  .note-text {
+    font-size: 0.82rem; line-height: 1.55;
+    color: var(--text); flex: 1; word-break: break-word;
+  }
   .note-delete {
     background: none; border: none; cursor: pointer;
     color: #f4b4c0; font-size: 0.85rem; padding: 0 2px; flex-shrink: 0;
@@ -271,15 +302,15 @@ const css = `
   .notes-empty-icon { font-size: 1.8rem; margin-bottom: 6px; }
 
   .notes-input-area {
-    padding: 12px;
-    border-top: 1px solid #fce4ec;
+    padding: 12px; border-top: 1px solid #fce4ec;
     display: flex; gap: 8px; align-items: flex-end;
   }
   .notes-textarea {
     flex: 1; border: 1.5px solid var(--pink); border-radius: 12px;
     padding: 8px 12px; font-family: 'Poppins', sans-serif;
     font-size: 0.82rem; color: var(--text); resize: none;
-    outline: none; background: white; min-height: 60px; max-height: 100px;
+    outline: none; background: white;
+    min-height: 60px; max-height: 100px;
     transition: border-color 0.2s;
   }
   .notes-textarea:focus { border-color: var(--pink-deep); }
@@ -289,13 +320,11 @@ const css = `
     background: linear-gradient(135deg, var(--pink-deep), #e91e8c);
     border: none; color: white; font-size: 1rem; cursor: pointer;
     display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 3px 10px rgba(233,30,140,0.3);
-    transition: transform 0.2s;
+    box-shadow: 0 3px 10px rgba(233,30,140,0.3); transition: transform 0.2s;
   }
-  .notes-send:hover { transform: scale(1.1); }
+  .notes-send:hover   { transform: scale(1.1); }
   .notes-send:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
-  /* UTILS */
   .divider {
     width: 60px; height: 3px;
     background: linear-gradient(90deg, var(--pink), var(--blue-soft));
@@ -303,13 +332,12 @@ const css = `
   }
   @keyframes fadeUp {
     from { opacity: 0; transform: translateY(24px); }
-    to { opacity: 1; transform: translateY(0); }
+    to   { opacity: 1; transform: translateY(0); }
   }
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-
   @keyframes pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.5; transform: scale(1.4); }
+    0%, 100% { opacity: 1;   transform: scale(1);   }
+    50%      { opacity: 0.5; transform: scale(1.4); }
   }
 
   @media (max-width: 480px) {
@@ -317,7 +345,29 @@ const css = `
   }
 `;
 
-/* ===================== CANVAS FLOATING ELEMENTS ===================== */
+// ============================================================
+// DATA
+// ============================================================
+const SENTENCES = [
+  "Ada sesuatu yang pengen aku bilang ke kamu Sindi 🌸",
+  "Setiap hari yang aku lalui akhir akhir ini lebih berwarna karena adanya kamu di hidup aku.",
+  "Kamu mungkin nggak bakal sadar se berpengaruh apa kamu di hidup aku, intinya kamu berarti banget sayang buat aku.",
+  "Aku rasa... udah saatnya aku jujur.",
+  "Scroll terus ke bawah ya, ada kejutan buat kamu 💌",
+];
+
+const REASONS = [
+  { icon: "😊", text: "Sebetulnya pas awal aku ga pernah berfikir aku bisa dapetin kamu sayang, aku ragu sayang, aku terlalu takut buat ngebuka hati lagi, apalagi sama orang secantik kamu, aku selalu mikir kalo sama orang secantik se gemes kamu nanti nya aku bisa jadi orang yang pertama dan satu satu nya ga ya?" },
+  { icon: "🤝", text: "Tapi perlahan kamu mulai bisa ngeyakinin aku, walaupun kemarin kamu hampir aja bikin aku lost interest ke kamu, tapi kerennya kamu adalah kamu gaa berhenti buat ngeyakinin aku buat ga ngelakuin kesalah itu lagi.." },
+  { icon: "💬", text: "Aku tau kamu ga akan bisa kaya mantan aku yang bisa secepet itu ngetiin aku, kamu juga bukan mantan aku yang bisa nyanyiin aku sebuah lagu, dan kamu juga bukan temen aku yang selalu nyari aku ketika ilang, aku ga akan pernah ngebandingin kamu sama mereka, karna..." },
+  { icon: "💖", text: "Kamu adalah kamu Sindi, aku suka kamu karena waktu sama kamu aku bisa ngerasa nyaman, dan aku dapet rasa tenang selagi sama kamu, bagi dunia kamu bukan seseorang yang paling cantik, bagi dunia kamu cuman sebuah butiran debu yang ga keliatan, begitu juga aku." },
+  { icon: "💓", text: "Tapi kamu mau tau sesuatu ga? Bagi aku kamu adalah salah satu seseorang yang paling cantik selain mamah aku, bukan cuman cantik, tapi lucu, manis, gemes, pinterr, nurut ke aku, dan kalo di deskripsiin pake kata kata, aku selalu bingung buat ngejelasin kamu itu se indah apa." },
+  { icon: "💐", text: "Mungkin bukan saatnya juga kamu ngerti aku sekarang, tapi suatu saat kamu bisa ngertiin aku, jadi izin in aku buat sama kamu terus yaa? kita belajar sama sama apa yang kita mau, apa yang lagi kita butuhin, dan apa yang kita rasain." },
+];
+
+// ============================================================
+// COMPONENT: FloatingCanvas
+// ============================================================
 function FloatingCanvas() {
   const canvasRef = useRef(null);
 
@@ -327,22 +377,22 @@ function FloatingCanvas() {
     let animId;
 
     const resize = () => {
-      canvas.width = window.innerWidth;
+      canvas.width  = window.innerWidth;
       canvas.height = window.innerHeight;
     };
     resize();
     window.addEventListener("resize", resize);
 
-    const symbols = ["❤️", "🌸", "💕", "🌷", "✨", "💖", "🍃"];
+    const symbols = ["❤️","🌸","💕","🌷","✨","💖","🍃"];
     const particles = Array.from({ length: 28 }, () => ({
-      x: Math.random() * window.innerWidth,
-      y: Math.random() * window.innerHeight - window.innerHeight,
-      symbol: symbols[Math.floor(Math.random() * symbols.length)],
-      size: 12 + Math.random() * 14,
-      speed: 0.4 + Math.random() * 0.7,
-      drift: (Math.random() - 0.5) * 0.5,
-      opacity: 0.3 + Math.random() * 0.5,
-      rot: Math.random() * 360,
+      x:        Math.random() * window.innerWidth,
+      y:        Math.random() * window.innerHeight - window.innerHeight,
+      symbol:   symbols[Math.floor(Math.random() * symbols.length)],
+      size:     12 + Math.random() * 14,
+      speed:    0.4 + Math.random() * 0.7,
+      drift:    (Math.random() - 0.5) * 0.5,
+      opacity:  0.3 + Math.random() * 0.5,
+      rot:      Math.random() * 360,
       rotSpeed: (Math.random() - 0.5) * 0.8,
     }));
 
@@ -356,8 +406,8 @@ function FloatingCanvas() {
         ctx.rotate((p.rot * Math.PI) / 180);
         ctx.fillText(p.symbol, 0, 0);
         ctx.restore();
-        p.y += p.speed;
-        p.x += p.drift;
+        p.y   += p.speed;
+        p.x   += p.drift;
         p.rot += p.rotSpeed;
         if (p.y > window.innerHeight + 30) {
           p.y = -30;
@@ -377,15 +427,9 @@ function FloatingCanvas() {
   return <canvas id="canvas-bg" ref={canvasRef} />;
 }
 
-/* ===================== TYPING EFFECT ===================== */
-const SENTENCES = [
-  "Ada sesuatu yang pengen aku bilang ke kamu Sindi 🌸",
-  "Setiap hari yang aku lalui akhir akhir ini lebih berwarna karena adanya kamu di hidup aku.",
-  "Kamu mungkin nggak bakal sadar se berpengaruh apa kamu di hidup aku, intinya kamu berarti banget sayang buat aku.",
-  "Aku rasa... udah saatnya aku jujur.",
-  "Scroll terus ke bawah ya, ada kejutan buat kamu 💌",
-];
-
+// ============================================================
+// COMPONENT: TypingText
+// ============================================================
 function TypingText() {
   const [display, setDisplay] = useState("");
   const state = useRef({ idx: 0, charIdx: 0, deleting: false });
@@ -395,16 +439,12 @@ function TypingText() {
     const tick = () => {
       const { idx, charIdx, deleting } = state.current;
       const current = SENTENCES[idx];
-
       if (!deleting && charIdx < current.length) {
         setDisplay(current.substring(0, charIdx + 1));
         state.current.charIdx++;
         timer = setTimeout(tick, 55);
       } else if (!deleting && charIdx === current.length) {
-        timer = setTimeout(() => {
-          state.current.deleting = true;
-          tick();
-        }, 2200);
+        timer = setTimeout(() => { state.current.deleting = true; tick(); }, 2200);
       } else if (deleting && charIdx > 0) {
         setDisplay(current.substring(0, charIdx - 1));
         state.current.charIdx--;
@@ -427,11 +467,12 @@ function TypingText() {
   );
 }
 
-/* ===================== SCROLL REVEAL ===================== */
+// ============================================================
+// HOOK: useScrollReveal
+// ============================================================
 function useScrollReveal() {
   const ref = useRef(null);
   const [visible, setVisible] = useState(false);
-
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -442,11 +483,12 @@ function useScrollReveal() {
     obs.observe(el);
     return () => obs.disconnect();
   }, []);
-
   return [ref, visible];
 }
 
-/* ===================== REASON CARD ===================== */
+// ============================================================
+// COMPONENT: ReasonCard
+// ============================================================
 function ReasonCard({ icon, text, delay }) {
   const [ref, visible] = useScrollReveal();
   return (
@@ -461,19 +503,20 @@ function ReasonCard({ icon, text, delay }) {
   );
 }
 
-/* ===================== CONFETTI ===================== */
+// ============================================================
+// FUNCTION: launchConfetti
+// ============================================================
 function launchConfetti() {
-  const colors = ["#f48fb1", "#90caf9", "#ce93d8", "#a5d6a7", "#fff176", "#ffcc80"];
+  const colors = ["#f48fb1","#90caf9","#ce93d8","#a5d6a7","#fff176","#ffcc80"];
   for (let i = 0; i < 130; i++) {
     setTimeout(() => {
-      const el = document.createElement("div");
-      el.className = "confetti-piece";
-      const color = colors[Math.floor(Math.random() * colors.length)];
+      const el       = document.createElement("div");
+      el.className   = "confetti-piece";
+      const color    = colors[Math.floor(Math.random() * colors.length)];
       const isCircle = Math.random() > 0.5;
-      const size = 6 + Math.random() * 8;
+      const size     = 6 + Math.random() * 8;
       el.style.cssText = `
-        left: ${Math.random() * 100}vw;
-        top: 0;
+        left: ${Math.random() * 100}vw; top: 0;
         background: ${color};
         width: ${size}px; height: ${size}px;
         border-radius: ${isCircle ? "50%" : "2px"};
@@ -486,49 +529,23 @@ function launchConfetti() {
   }
 }
 
-/* ===================== FIREBASE CONFIG ===================== */
-/*
-  =========================================================
-  LANGKAH SETUP FIREBASE:
-  1. Buka https://console.firebase.google.com
-  2. Buat project baru (gratis)
-  3. Klik "Realtime Database" → Create Database → Start in test mode
-  4. Klik ⚙️ Project Settings → Web App → Register App
-  5. Copy nilai firebaseConfig di bawah dan ganti dengan punya kamu
-  =========================================================
-*/
-import { initializeApp } from "firebase/app";
-import { getDatabase, ref, push, onValue, remove } from "firebase/database";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyB5FpuZqsrbTejdtmr5ZguFegUDPyQxzIQ",
-  authDomain: "valentopia-a8a59.firebaseapp.com",
-  projectId: "valentopia-a8a59",
-  storageBucket: "valentopia-a8a59.firebasestorage.app",
-  messagingSenderId: "834938203674",
-  appId: "1:834938203674:web:2b55ce62dbd024bf926ba3"
-};
-
-const app = initializeApp(firebaseConfig);
-const db  = getDatabase(app);
-
-/* ===================== NOTES WIDGET ===================== */
+// ============================================================
+// COMPONENT: NotesWidget — real-time via Firebase
+// ============================================================
 function NotesWidget() {
-  const [open, setOpen]     = useState(false);
-  const [notes, setNotes]   = useState([]);
-  const [input, setInput]   = useState("");
+  const [open,    setOpen]    = useState(false);
+  const [notes,   setNotes]   = useState([]);
+  const [input,   setInput]   = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const textareaRef = useRef(null);
 
-  // ── Real-time listener: auto-update di semua device ──
+  // Real-time listener — auto sync ke semua device
   useEffect(() => {
     const notesRef = ref(db, "proposal-notes");
-
     const unsubscribe = onValue(notesRef, (snapshot) => {
       const data = snapshot.val();
       if (data) {
-        // Ubah object Firebase → array, urutkan terbaru di atas
         const arr = Object.entries(data)
           .map(([firebaseKey, val]) => ({ firebaseKey, ...val }))
           .sort((a, b) => b.timestamp - a.timestamp);
@@ -538,11 +555,9 @@ function NotesWidget() {
       }
       setLoading(false);
     });
-
-    return () => unsubscribe(); // cleanup listener saat unmount
+    return () => unsubscribe();
   }, []);
 
-  // ── Tambah catatan ──
   const addNote = async () => {
     const text = input.trim();
     if (!text || sending) return;
@@ -564,7 +579,6 @@ function NotesWidget() {
     setSending(false);
   };
 
-  // ── Hapus catatan ──
   const deleteNote = async (firebaseKey) => {
     try {
       await remove(ref(db, `proposal-notes/${firebaseKey}`));
@@ -574,24 +588,19 @@ function NotesWidget() {
   };
 
   const handleKeyDown = (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      addNote();
-    }
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); addNote(); }
   };
 
   return (
     <>
-      {/* Notes panel */}
       <div className={`notes-panel ${open ? "visible" : "hidden"}`}>
         <div className="notes-header">
           <span className="notes-header-title">
             📝 Catatan Kita
             <span className="notes-count">{notes.length} catatan</span>
           </span>
-          {/* Indikator real-time */}
-          <span style={{fontSize:"0.65rem", color:"#a0d4a0", display:"flex", alignItems:"center", gap:4}}>
-            <span style={{width:6,height:6,borderRadius:"50%",background:"#4caf50",display:"inline-block",animation:"pulse 2s infinite"}}/>
+          <span className="live-dot">
+            <span className="live-dot-circle" />
             live
           </span>
         </div>
@@ -615,7 +624,6 @@ function NotesWidget() {
                   <button
                     className="note-delete"
                     onClick={() => deleteNote(note.firebaseKey)}
-                    title="Hapus"
                   >✕</button>
                 </div>
                 <span className="note-time">{note.time}</span>
@@ -638,27 +646,26 @@ function NotesWidget() {
             className="notes-send"
             onClick={addNote}
             disabled={!input.trim() || sending}
-            title="Kirim"
           >
             {sending ? "⏳" : "💌"}
           </button>
         </div>
       </div>
 
-      {/* Toggle button */}
-      <button className="notes-toggle" onClick={() => setOpen((o) => !o)} title="Catatan Kita">
+      <button className="notes-toggle" onClick={() => setOpen((o) => !o)}>
         {open ? "✕" : "📝"}
       </button>
     </>
   );
 }
 
-/* ===================== MUSIC PLAYER ===================== */
+// ============================================================
+// COMPONENT: MusicPlayer
+// ============================================================
 function MusicPlayer() {
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef(null);
 
-  // Auto-play on first interaction
   useEffect(() => {
     const handler = () => {
       if (!playing && audioRef.current) {
@@ -672,39 +679,26 @@ function MusicPlayer() {
 
   const toggle = () => {
     if (!audioRef.current) return;
-    if (playing) {
-      audioRef.current.pause();
-      setPlaying(false);
-    } else {
-      audioRef.current.play();
-      setPlaying(true);
-    }
+    if (playing) { audioRef.current.pause(); setPlaying(false); }
+    else         { audioRef.current.play();  setPlaying(true);  }
   };
 
   return (
     <>
-      {/*
-        =====================================================
-        GANTI LINK MUSIK DI BAWAH INI:
-        Ganti src dengan link MP3 kamu.
-        Contoh: src="https://drive.google.com/uc?id=ID_FILE"
-        =====================================================
-      */}
+      {/* GANTI src="music.mp3" dengan link lagu kamu */}
       <audio ref={audioRef} loop>
         <source src="music.mp3" type="audio/mpeg" />
       </audio>
-      <button
-        className={`music-btn${playing ? " playing" : ""}`}
-        onClick={toggle}
-        title="Toggle Music"
-      >
+      <button className={`music-btn${playing ? " playing" : ""}`} onClick={toggle}>
         {playing ? "🎵" : "🎶"}
       </button>
     </>
   );
 }
 
-/* ===================== SUCCESS OVERLAY ===================== */
+// ============================================================
+// COMPONENT: SuccessOverlay
+// ============================================================
 function SuccessOverlay({ show }) {
   return (
     <div className={`success-overlay${show ? " show" : ""}`}>
@@ -715,12 +709,7 @@ function SuccessOverlay({ show }) {
         Aku gabisa selalu janji aku selalu nemenin kamu di setiap saat, tapi aku bakal usahain
         apapun buat sayangnyaa akuu. Kamu yang terbaik yang pernah aku punya. 💕
       </p>
-      {/*
-        =====================================================
-        GANTI NOMOR WHATSAPP DI BAWAH INI:
-        Format: https://wa.me/628XXXXXXXXXX
-        =====================================================
-      */}
+      {/* GANTI NOMOR WHATSAPP: https://wa.me/628XXXXXXXXXX */}
       <a
         className="btn-wa"
         href="https://wa.me/6282114073679?text=Hiii%2C%20jawabanku%20YES!%20%F0%9F%8C%B9"
@@ -733,17 +722,17 @@ function SuccessOverlay({ show }) {
   );
 }
 
-/* ===================== NO BUTTON ===================== */
+// ============================================================
+// COMPONENT: NoButton
+// ============================================================
 function NoButton() {
   const [pos, setPos] = useState({ fixed: false, x: 0, y: 0 });
 
   const move = useCallback(() => {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
     setPos({
       fixed: true,
-      x: Math.floor(Math.random() * (vw - 130)),
-      y: Math.floor(Math.random() * (vh - 60)),
+      x: Math.floor(Math.random() * (window.innerWidth  - 130)),
+      y: Math.floor(Math.random() * (window.innerHeight - 60)),
     });
   }, []);
 
@@ -752,35 +741,19 @@ function NoButton() {
     : {};
 
   return (
-    <button
-      className="btn btn-no"
-      style={style}
-      onMouseEnter={move}
-      onTouchStart={move}
-    >
+    <button className="btn btn-no" style={style} onMouseEnter={move} onTouchStart={move}>
       No
     </button>
   );
 }
 
-/* ===================== MAIN APP ===================== */
-const reasons = [
-  { icon: "😊", text: "Sebetulnya pas awal aku ga pernah berfikir aku bisa dapetin kamu sayang, aku ragu sayang, aku terlalu takut buat ngebuka hati lagi, apalagi sama orang secantik kamu, aku selalu mikir kalo sama orang secantik se gemes kamu nanti nya aku bisa jadi orang yang pertama dan satu satu nya ga ya?" },
-  { icon: "🤝", text: "Tapi perlahan kamu mulai bisa ngeyakinin aku, walaupun kemarin kamu hampir aja bikin aku lost interest ke kamu, tapi kerennya kamu adalah kamu gaa berhenti buat ngeyakinin aku buat ga ngelakuin kesalah itu lagi.." },
-  { icon: "💬", text: "Aku tau kamu ga akan bisa kaya mantan aku yang bisa secepet itu ngetiin aku, kamu juga bukan mantan aku yang bisa nyanyiin aku sebuah lagu, dan kamu juga bukan temen aku yang selalu nyari aku ketika ilang, aku ga akan pernah ngebandingin kamu sama mereka, karna..." },
-  { icon: "💖", text: "Kamu adalah kamu Sindi, aku suka kamu karena waktu sama kamu aku bisa ngerasa nyaman, dan aku dapet rasa tenang selagi sama kamu, bagi dunia kamu bukan seseorang yang paling cantik, bagi dunia kamu cuman sebuah butiran debu yang ga keliatan, begitu juga aku." },
-  { icon: "💓", text: "Tapi kamu mau tau sesuatu ga? Bagi aku kamu adalah salah satu seseorang yang paling cantik selain mamah aku, bukan cuman cantik, tapi lucu, manis, gemes, pinterr, nurut ke aku, dan kalo di deskripsiin pake kata kata, aku selalu bingung buat ngejelasin kamu itu se indah apa." },
-  { icon: "💐", text: "Mungkin bukan saatnya juga kamu ngerti aku sekarang, tapi suatu saat kamu bisa ngertiin aku, jadi izin in aku buat sama kamu terus yaa? kita belajar sama sama apa yang kita mau, apa yang lagi kita butuhin, dan apa yang kita rasain." },
-];
-
-const [proposalRef, proposalVisible] = [useRef(null), useState(false)];
-
+// ============================================================
+// MAIN APP
+// ============================================================
 export default function App() {
-  const [success, setSuccess] = useState(false);
+  const [success,     setSuccess]     = useState(false);
   const [propVisible, setPropVisible] = useState(false);
-
   const propQRef = useRef(null);
-  const propSubRef = useRef(null);
 
   useEffect(() => {
     const obs = new IntersectionObserver(
@@ -799,33 +772,30 @@ export default function App() {
   return (
     <>
       <style>{css}</style>
-
       <FloatingCanvas />
 
-      {/* ====== HERO ====== */}
+      {/* HERO */}
       <section className="hero">
         <p className="hero-subtitle">a little something for you prettiest</p>
-        <h1 className="hero-title">
-          Hey, <span>Sindi</span> 🌸
-        </h1>
+        <h1 className="hero-title">Hey, <span>Sindi</span> 🌸</h1>
         <div className="typing-container">
           <TypingText />
         </div>
       </section>
 
-      {/* ====== REASONS ====== */}
+      {/* REASONS */}
       <section className="reasons">
         <div className="divider" />
         <h2 className="reasons-title">Kenapa Kamu? 💌</h2>
         <div className="reasons-grid">
-          {reasons.map((r, i) => (
+          {REASONS.map((r, i) => (
             <ReasonCard key={i} icon={r.icon} text={r.text} delay={i * 0.1} />
           ))}
         </div>
       </section>
 
-      {/* ====== PROPOSAL ====== */}
-      <section className="proposal" id="proposal-section">
+      {/* PROPOSAL */}
+      <section className="proposal">
         <h2
           ref={propQRef}
           className={`proposal-question${propVisible ? " visible" : ""}`}
@@ -837,21 +807,14 @@ export default function App() {
         </p>
         {!success && (
           <div className="buttons-wrapper">
-            <button className="btn btn-yes" onClick={handleYes}>
-              Yes! 🌹
-            </button>
+            <button className="btn btn-yes" onClick={handleYes}>Yes! 🌹</button>
             <NoButton />
           </div>
         )}
       </section>
 
-      {/* ====== SUCCESS ====== */}
       <SuccessOverlay show={success} />
-
-      {/* ====== NOTES WIDGET (bottom left) ====== */}
       <NotesWidget />
-
-      {/* ====== MUSIC (bottom right) ====== */}
       <MusicPlayer />
     </>
   );
