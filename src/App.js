@@ -15,7 +15,8 @@ const firebaseConfig = {
   projectId: "valentopia-a8a59",
   storageBucket: "valentopia-a8a59.firebasestorage.app",
   messagingSenderId: "834938203674",
-  appId: "1:834938203674:web:2b55ce62dbd024bf926ba3"
+  appId: "1:834938203674:web:2b55ce62dbd024bf926ba3",
+  databaseURL: "https://valentopia-a8a59-default-rtdb.asia-southeast1.firebasedatabase.app"
 };
 
 const firebaseApp = initializeApp(firebaseConfig);
