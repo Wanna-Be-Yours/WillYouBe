@@ -307,6 +307,11 @@ const css = `
   }
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.4); }
+  }
+
   @media (max-width: 480px) {
     .notes-panel { width: calc(100vw - 48px); }
   }
@@ -481,60 +486,91 @@ function launchConfetti() {
   }
 }
 
+/* ===================== FIREBASE CONFIG ===================== */
+/*
+  =========================================================
+  LANGKAH SETUP FIREBASE:
+  1. Buka https://console.firebase.google.com
+  2. Buat project baru (gratis)
+  3. Klik "Realtime Database" → Create Database → Start in test mode
+  4. Klik ⚙️ Project Settings → Web App → Register App
+  5. Copy nilai firebaseConfig di bawah dan ganti dengan punya kamu
+  =========================================================
+*/
+import { initializeApp } from "firebase/app";
+import { getDatabase, ref, push, onValue, remove } from "firebase/database";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB5FpuZqsrbTejdtmr5ZguFegUDPyQxzIQ",
+  authDomain: "valentopia-a8a59.firebaseapp.com",
+  projectId: "valentopia-a8a59",
+  storageBucket: "valentopia-a8a59.firebasestorage.app",
+  messagingSenderId: "834938203674",
+  appId: "1:834938203674:web:2b55ce62dbd024bf926ba3"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+
 /* ===================== NOTES WIDGET ===================== */
 function NotesWidget() {
-  const [open, setOpen] = useState(false);
-  const [notes, setNotes] = useState([]);
-  const [input, setInput] = useState("");
+  const [open, setOpen]     = useState(false);
+  const [notes, setNotes]   = useState([]);
+  const [input, setInput]   = useState("");
   const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
   const textareaRef = useRef(null);
 
-  // Load notes from storage
+  // ── Real-time listener: auto-update di semua device ──
   useEffect(() => {
-    const load = async () => {
-      try {
-        const result = await window.storage.get("proposal-notes");
-        if (result && result.value) {
-          setNotes(JSON.parse(result.value));
-        }
-      } catch {
-        // no notes yet
+    const notesRef = ref(db, "proposal-notes");
+
+    const unsubscribe = onValue(notesRef, (snapshot) => {
+      const data = snapshot.val();
+      if (data) {
+        // Ubah object Firebase → array, urutkan terbaru di atas
+        const arr = Object.entries(data)
+          .map(([firebaseKey, val]) => ({ firebaseKey, ...val }))
+          .sort((a, b) => b.timestamp - a.timestamp);
+        setNotes(arr);
+      } else {
+        setNotes([]);
       }
       setLoading(false);
-    };
-    load();
+    });
+
+    return () => unsubscribe(); // cleanup listener saat unmount
   }, []);
 
-  // Save notes to storage
-  const saveNotes = async (newNotes) => {
-    try {
-      await window.storage.set("proposal-notes", JSON.stringify(newNotes));
-    } catch (e) {
-      console.error("Gagal menyimpan catatan:", e);
-    }
-  };
-
+  // ── Tambah catatan ──
   const addNote = async () => {
     const text = input.trim();
-    if (!text) return;
-    const newNote = {
-      id: Date.now(),
-      text,
-      time: new Date().toLocaleString("id-ID", {
-        day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
-      }),
-    };
-    const updated = [newNote, ...notes];
-    setNotes(updated);
-    setInput("");
-    await saveNotes(updated);
-    textareaRef.current?.focus();
+    if (!text || sending) return;
+    setSending(true);
+    try {
+      await push(ref(db, "proposal-notes"), {
+        text,
+        timestamp: Date.now(),
+        time: new Date().toLocaleString("id-ID", {
+          day: "2-digit", month: "short",
+          hour: "2-digit", minute: "2-digit",
+        }),
+      });
+      setInput("");
+      textareaRef.current?.focus();
+    } catch (e) {
+      console.error("Gagal kirim catatan:", e);
+    }
+    setSending(false);
   };
 
-  const deleteNote = async (id) => {
-    const updated = notes.filter((n) => n.id !== id);
-    setNotes(updated);
-    await saveNotes(updated);
+  // ── Hapus catatan ──
+  const deleteNote = async (firebaseKey) => {
+    try {
+      await remove(ref(db, `proposal-notes/${firebaseKey}`));
+    } catch (e) {
+      console.error("Gagal hapus catatan:", e);
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -553,6 +589,11 @@ function NotesWidget() {
             📝 Catatan Kita
             <span className="notes-count">{notes.length} catatan</span>
           </span>
+          {/* Indikator real-time */}
+          <span style={{fontSize:"0.65rem", color:"#a0d4a0", display:"flex", alignItems:"center", gap:4}}>
+            <span style={{width:6,height:6,borderRadius:"50%",background:"#4caf50",display:"inline-block",animation:"pulse 2s infinite"}}/>
+            live
+          </span>
         </div>
 
         <div className="notes-list">
@@ -568,10 +609,14 @@ function NotesWidget() {
             </div>
           ) : (
             notes.map((note) => (
-              <div key={note.id} className="note-item">
+              <div key={note.firebaseKey} className="note-item">
                 <div className="note-item-top">
                   <span className="note-text">{note.text}</span>
-                  <button className="note-delete" onClick={() => deleteNote(note.id)} title="Hapus">✕</button>
+                  <button
+                    className="note-delete"
+                    onClick={() => deleteNote(note.firebaseKey)}
+                    title="Hapus"
+                  >✕</button>
                 </div>
                 <span className="note-time">{note.time}</span>
               </div>
@@ -589,8 +634,13 @@ function NotesWidget() {
             onKeyDown={handleKeyDown}
             rows={2}
           />
-          <button className="notes-send" onClick={addNote} disabled={!input.trim()} title="Kirim">
-            💌
+          <button
+            className="notes-send"
+            onClick={addNote}
+            disabled={!input.trim() || sending}
+            title="Kirim"
+          >
+            {sending ? "⏳" : "💌"}
           </button>
         </div>
       </div>
@@ -723,11 +773,14 @@ const reasons = [
   { icon: "💐", text: "Mungkin bukan saatnya juga kamu ngerti aku sekarang, tapi suatu saat kamu bisa ngertiin aku, jadi izin in aku buat sama kamu terus yaa? kita belajar sama sama apa yang kita mau, apa yang lagi kita butuhin, dan apa yang kita rasain." },
 ];
 
+const [proposalRef, proposalVisible] = [useRef(null), useState(false)];
+
 export default function App() {
   const [success, setSuccess] = useState(false);
   const [propVisible, setPropVisible] = useState(false);
 
   const propQRef = useRef(null);
+  const propSubRef = useRef(null);
 
   useEffect(() => {
     const obs = new IntersectionObserver(
